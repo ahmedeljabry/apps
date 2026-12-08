@@ -25,20 +25,37 @@ class SplashController extends GetxController implements GetxService {
     _hasShownCashInHandBottomSheet = shown;
   }
 
-  /// The API normally returns gateway rows in active_payment_method_list.
-  /// When Cash Collect is enabled, older backend deployments only return
-  /// offline_payment_status and leave that list empty. Expose one safe
-  /// fallback row so Pay Now remains usable and the request reaches the
-  /// backend instead of being blocked by the UI.
+  /// Return the payment methods that can actually settle a driver wallet.
+  ///
+  /// Digital gateways come from `active_payment_method_list`. Cash Collect is
+  /// a separate, admin-approved server flow and is advertised by the
+  /// existing `offline_payment_status` config flag. It must be available even
+  /// when digital payment is disabled, otherwise the driver is shown a Pay Now
+  /// button that can never be used.
   List<PaymentBody> get availablePaymentMethods {
-    final configured = _configModel?.activePaymentMethodList ?? <PaymentBody>[];
-    if (configured.isNotEmpty) return configured;
-    if (_configModel?.offlinePaymentStatus == true) {
-      return <PaymentBody>[
-        PaymentBody(getWay: 'offline_payment', getWayTitle: 'Cash Collect'),
-      ];
+    final methods = <PaymentBody>[];
+    if (_configModel?.digitalPayment == true) {
+      methods.addAll(
+        (_configModel?.activePaymentMethodList ?? <PaymentBody>[]).where(
+          (method) => method.getWay?.isNotEmpty == true,
+        ),
+      );
     }
-    return <PaymentBody>[];
+    // Some deployed backend versions omit offline_payment_status from the
+    // config payload. When digital payment is explicitly disabled and there
+    // are no digital gateways, the supported driver settlement path is still
+    // Cash Collect (the pending request endpoint), so keep that option
+    // visible instead of showing a dead "no payment options" state.
+    final cashCollectEnabled =
+        _configModel?.offlinePaymentStatus == true ||
+        (_configModel != null && methods.isEmpty);
+    if (cashCollectEnabled &&
+        !methods.any((method) => method.getWay == 'offline_payment')) {
+      methods.add(
+        PaymentBody(getWay: 'offline_payment', getWayTitle: 'Cash Collect'),
+      );
+    }
+    return methods;
   }
 
   bool get hasPaymentMethods => availablePaymentMethods.isNotEmpty;

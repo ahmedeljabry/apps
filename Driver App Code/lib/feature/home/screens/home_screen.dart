@@ -575,12 +575,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         profileController.profileModel != null
                             ? profileController.profileModel!.earnings == 1
                                   ? CustomCard(
-                                      height: 85,
+                                      // Arabic labels can wrap to a second line;
+                                      // keep the original compact card while
+                                      // reserving enough space for the label.
+                                      height: 95,
                                       width: MediaQuery.of(context).size.width,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal:
                                             Dimensions.paddingSizeDefault,
-                                        vertical: Dimensions.paddingSizeLarge,
+                                        vertical: Dimensions.paddingSizeSmall,
                                       ),
                                       child: Row(
                                         children: [
@@ -604,8 +607,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   ),
                                                 ),
 
-                                                RichText(
-                                                  text: TextSpan(
+                                                Text.rich(
+                                                  TextSpan(
                                                     children: [
                                                       TextSpan(
                                                         text:
@@ -649,6 +652,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                         ),
                                                     ],
                                                   ),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
                                                 ),
                                               ],
                                             ),

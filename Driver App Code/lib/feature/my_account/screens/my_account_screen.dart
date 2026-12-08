@@ -292,11 +292,9 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                                                         Get.find<
                                                           SplashController
                                                         >();
-                                                    // Cash Collect is an offline
-                                                    // settlement method. It must
-                                                    // remain available when the
-                                                    // admin disables online
-                                                    // gateways (digital_payment).
+                                                    // Configured digital gateways
+                                                    // and the explicit Cash Collect
+                                                    // wallet flow are both valid.
                                                     if (!splashController
                                                         .hasPaymentMethods) {
                                                       showCustomSnackBar(
@@ -342,9 +340,13 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                                                                 .radiusDefault,
                                                           ),
                                                       color:
-                                                          profileController
-                                                              .profileModel!
-                                                              .showPayNowButton!
+                                                          (profileController
+                                                                  .profileModel!
+                                                                  .showPayNowButton! ||
+                                                              Get.find<
+                                                                    SplashController
+                                                                  >()
+                                                                  .hasPaymentMethods)
                                                           ? Theme.of(
                                                               context,
                                                             ).primaryColor

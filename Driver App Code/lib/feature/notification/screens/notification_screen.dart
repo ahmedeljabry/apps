@@ -25,12 +25,14 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
-
   @override
   void initState() {
     super.initState();
-
-    Get.find<NotificationController>().getNotificationList();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        Get.find<NotificationController>().getNotificationList();
+      }
+    });
   }
 
   @override
@@ -57,140 +59,322 @@ class _NotificationScreenState extends State<NotificationScreen> {
             }
           },
         ),
-        body: GetBuilder<OrderController>(builder: (orderController) {
-          return GetBuilder<NotificationController>(builder: (notificationController) {
-            if (notificationController.notificationList != null) {
-              notificationController.saveSeenNotificationCount(notificationController.notificationList!.length);
-            }
-
-            List<DateTime> dateTimeList = [];
-
-            return notificationController.notificationList != null ? notificationController.notificationList!.isNotEmpty ? RefreshIndicator(
-              onRefresh: () async {
-                await notificationController.getNotificationList();
-              },
-              child: ListView.builder(
-                itemCount: notificationController.notificationList!.length,
-                padding: EdgeInsets.all(Dimensions.paddingSizeLarge),
-                shrinkWrap: true,
-                itemBuilder: (context, index) {
-
-                  DateTime originalDateTime = DateConverter.dateTimeStringToDate(notificationController.notificationList![index].createdAt!);
-                  DateTime convertedDate = DateTime(originalDateTime.year, originalDateTime.month, originalDateTime.day);
-                  bool addTitle = false;
-
-                  if (!dateTimeList.contains(convertedDate)) {
-                    addTitle = true;
-                    dateTimeList.add(convertedDate);
-                  }
-
-                  bool isSeen = notificationController.getSeenNotificationIdList()!.contains(notificationController.notificationList![index].id);
-
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                      addTitle ? Padding(
-                        padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-                        child: Text(
-                          DateConverter.convertTodayYesterdayDate(notificationController.notificationList![index].createdAt!),
-                          style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7)),
-                        ),
-                      ) : const SizedBox(),
-
-                      InkWell(
-                        onTap: () {
-                          notificationController.addSeenNotificationId(notificationController.notificationList![index].id!);
-
-                          if (notificationController.notificationList![index].data?.type == 'order_status') {
-                            Get.dialog(const CustomLoaderWidget());
-                            orderController.getOrderWithId(notificationController.notificationList![index].data?.orderId!).then((value) {
-                              Get.back();
-
-                              if (orderController.orderModel != null) {
-                                Get.toNamed(
-                                  RouteHelper.getOrderDetailsRoute(orderController.orderModel!.id!),
-                                  arguments: OrderDetailsScreen(orderId: orderController.orderModel!.id!, isRunningOrder: true, orderIndex: 0),
-                                );
-                              }else{
-                                showCustomBottomSheet(child: NotFoundOrderBottomSheet());
-                              }
-                            });
-                          }else {
-                            showDialog(
-                              context: context,
-                              builder: (BuildContext context) {
-                                return NotificationDialogWidget(notificationModel: notificationController.notificationList![index]);
-                              },
-                            );
-                          }
-                        },
-                        child: Container(
-                          padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                            boxShadow: [BoxShadow(color: Colors.black12, spreadRadius: 1, blurRadius: 5)],
-                          ),
-                          child: Row(children: [
-
-                            notificationController.notificationList![index].data?.type == 'push_notification' ? ClipOval(
-                              child: CustomImageWidget(
-                                image: '${notificationController.notificationList![index].imageFullUrl}',
-                                height: 60, width: 60,
-                                fit: BoxFit.cover,
-                              ),
-                            ) : CustomAssetImageWidget(
-                              image: Images.orderIcon,
-                              height: 60, width: 60,
-                            ),
-                            SizedBox(width: Dimensions.paddingSizeDefault),
-
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                                Row(children: [
-
-                                  Expanded(
-                                    child: Text(
-                                      notificationController.notificationList![index].title ?? '',
-                                      style: robotoMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontWeight: isSeen ? FontWeight.w400 : FontWeight.w700),
-                                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  SizedBox(width: Dimensions.paddingSizeSmall),
-
-                                  Text(
-                                    DateConverter.convertTimeDifferenceInMinutes(notificationController.notificationList![index].updatedAt!),
-                                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: isSeen ? Theme.of(context).textTheme.bodyLarge?.color : Theme.of(context).primaryColor),
-                                  ),
-
-                                ]),
-                                SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 40),
-                                  child: Text(
-                                    notificationController.notificationList![index].description ?? '',
-                                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: isSeen ? Theme.of(context).hintColor : Theme.of(context).textTheme.bodyLarge?.color),
-                                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-
-                              ]),
-                            ),
-
-                          ]),
-                        ),
-                      ),
-
-                    ]),
+        body: GetBuilder<OrderController>(
+          builder: (orderController) {
+            return GetBuilder<NotificationController>(
+              builder: (notificationController) {
+                if (notificationController.notificationList != null) {
+                  notificationController.saveSeenNotificationCount(
+                    notificationController.notificationList!.length,
                   );
-                },
-              ),
-            ) : Center(child: Text('no_notification_found'.tr)) : const Center(child: CircularProgressIndicator());
-          });
-        }),
+                }
+
+                List<DateTime> dateTimeList = [];
+
+                return notificationController.notificationList != null
+                    ? notificationController.notificationList!.isNotEmpty
+                          ? RefreshIndicator(
+                              onRefresh: () async {
+                                await notificationController
+                                    .getNotificationList();
+                              },
+                              child: ListView.builder(
+                                itemCount: notificationController
+                                    .notificationList!
+                                    .length,
+                                padding: EdgeInsets.all(
+                                  Dimensions.paddingSizeLarge,
+                                ),
+                                shrinkWrap: true,
+                                itemBuilder: (context, index) {
+                                  DateTime originalDateTime =
+                                      DateConverter.dateTimeStringToDate(
+                                        notificationController
+                                            .notificationList![index]
+                                            .createdAt!,
+                                      );
+                                  DateTime convertedDate = DateTime(
+                                    originalDateTime.year,
+                                    originalDateTime.month,
+                                    originalDateTime.day,
+                                  );
+                                  bool addTitle = false;
+
+                                  if (!dateTimeList.contains(convertedDate)) {
+                                    addTitle = true;
+                                    dateTimeList.add(convertedDate);
+                                  }
+
+                                  bool isSeen = notificationController
+                                      .getSeenNotificationIdList()!
+                                      .contains(
+                                        notificationController
+                                            .notificationList![index]
+                                            .id,
+                                      );
+
+                                  return Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom: Dimensions.paddingSizeSmall,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        addTitle
+                                            ? Padding(
+                                                padding: const EdgeInsets.only(
+                                                  bottom: Dimensions
+                                                      .paddingSizeDefault,
+                                                ),
+                                                child: Text(
+                                                  DateConverter.convertTodayYesterdayDate(
+                                                    notificationController
+                                                        .notificationList![index]
+                                                        .createdAt!,
+                                                  ),
+                                                  style: robotoRegular.copyWith(
+                                                    color: Theme.of(context)
+                                                        .textTheme
+                                                        .bodyLarge
+                                                        ?.color
+                                                        ?.withValues(
+                                                          alpha: 0.7,
+                                                        ),
+                                                  ),
+                                                ),
+                                              )
+                                            : const SizedBox(),
+
+                                        InkWell(
+                                          onTap: () {
+                                            notificationController
+                                                .addSeenNotificationId(
+                                                  notificationController
+                                                      .notificationList![index]
+                                                      .id!,
+                                                );
+
+                                            if (notificationController
+                                                    .notificationList![index]
+                                                    .data
+                                                    ?.type ==
+                                                'order_status') {
+                                              Get.dialog(
+                                                const CustomLoaderWidget(),
+                                              );
+                                              orderController
+                                                  .getOrderWithId(
+                                                    notificationController
+                                                        .notificationList![index]
+                                                        .data
+                                                        ?.orderId!,
+                                                  )
+                                                  .then((value) {
+                                                    Get.back();
+
+                                                    if (orderController
+                                                            .orderModel !=
+                                                        null) {
+                                                      Get.toNamed(
+                                                        RouteHelper.getOrderDetailsRoute(
+                                                          orderController
+                                                              .orderModel!
+                                                              .id!,
+                                                        ),
+                                                        arguments:
+                                                            OrderDetailsScreen(
+                                                              orderId:
+                                                                  orderController
+                                                                      .orderModel!
+                                                                      .id!,
+                                                              isRunningOrder:
+                                                                  true,
+                                                              orderIndex: 0,
+                                                            ),
+                                                      );
+                                                    } else {
+                                                      showCustomBottomSheet(
+                                                        child:
+                                                            NotFoundOrderBottomSheet(),
+                                                      );
+                                                    }
+                                                  });
+                                            } else {
+                                              showDialog(
+                                                context: context,
+                                                builder: (BuildContext context) {
+                                                  return NotificationDialogWidget(
+                                                    notificationModel:
+                                                        notificationController
+                                                            .notificationList![index],
+                                                  );
+                                                },
+                                              );
+                                            }
+                                          },
+                                          child: Container(
+                                            padding: EdgeInsets.all(
+                                              Dimensions.paddingSizeDefault,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Theme.of(
+                                                context,
+                                              ).cardColor,
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    Dimensions.radiusSmall,
+                                                  ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black12,
+                                                  spreadRadius: 1,
+                                                  blurRadius: 5,
+                                                ),
+                                              ],
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                notificationController
+                                                            .notificationList![index]
+                                                            .data
+                                                            ?.type ==
+                                                        'push_notification'
+                                                    ? ClipOval(
+                                                        child: CustomImageWidget(
+                                                          image:
+                                                              '${notificationController.notificationList![index].imageFullUrl}',
+                                                          height: 60,
+                                                          width: 60,
+                                                          fit: BoxFit.cover,
+                                                        ),
+                                                      )
+                                                    : CustomAssetImageWidget(
+                                                        image: Images.orderIcon,
+                                                        height: 60,
+                                                        width: 60,
+                                                      ),
+                                                SizedBox(
+                                                  width: Dimensions
+                                                      .paddingSizeDefault,
+                                                ),
+
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child: Text(
+                                                              notificationController
+                                                                      .notificationList![index]
+                                                                      .title ??
+                                                                  '',
+                                                              style: robotoMedium.copyWith(
+                                                                color:
+                                                                    Theme.of(
+                                                                          context,
+                                                                        )
+                                                                        .textTheme
+                                                                        .bodyLarge
+                                                                        ?.color,
+                                                                fontWeight:
+                                                                    isSeen
+                                                                    ? FontWeight
+                                                                          .w400
+                                                                    : FontWeight
+                                                                          .w700,
+                                                              ),
+                                                              maxLines: 1,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                            ),
+                                                          ),
+                                                          SizedBox(
+                                                            width: Dimensions
+                                                                .paddingSizeSmall,
+                                                          ),
+
+                                                          Text(
+                                                            DateConverter.convertTimeDifferenceInMinutes(
+                                                              notificationController
+                                                                  .notificationList![index]
+                                                                  .updatedAt!,
+                                                            ),
+                                                            style: robotoRegular.copyWith(
+                                                              fontSize: Dimensions
+                                                                  .fontSizeSmall,
+                                                              color: isSeen
+                                                                  ? Theme.of(
+                                                                          context,
+                                                                        )
+                                                                        .textTheme
+                                                                        .bodyLarge
+                                                                        ?.color
+                                                                  : Theme.of(
+                                                                      context,
+                                                                    ).primaryColor,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      SizedBox(
+                                                        height: Dimensions
+                                                            .paddingSizeSmall,
+                                                      ),
+
+                                                      Padding(
+                                                        padding:
+                                                            const EdgeInsets.only(
+                                                              right: 40,
+                                                            ),
+                                                        child: Text(
+                                                          notificationController
+                                                                  .notificationList![index]
+                                                                  .description ??
+                                                              '',
+                                                          style: robotoRegular.copyWith(
+                                                            fontSize: Dimensions
+                                                                .fontSizeSmall,
+                                                            color: isSeen
+                                                                ? Theme.of(
+                                                                    context,
+                                                                  ).hintColor
+                                                                : Theme.of(
+                                                                        context,
+                                                                      )
+                                                                      .textTheme
+                                                                      .bodyLarge
+                                                                      ?.color,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            )
+                          : Center(child: Text('no_notification_found'.tr))
+                    : const Center(child: CircularProgressIndicator());
+              },
+            );
+          },
+        ),
       ),
     );
   }

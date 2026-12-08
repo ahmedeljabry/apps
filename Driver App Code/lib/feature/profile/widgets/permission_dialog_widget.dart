@@ -8,7 +8,13 @@ import 'package:stackfood_multivendor_driver/util/styles.dart';
 class PermissionDialogWidget extends StatelessWidget {
   final String description;
   final Function onOkPressed;
-  const PermissionDialogWidget({super.key, required this.description, required this.onOkPressed});
+  final String? buttonText;
+  const PermissionDialogWidget({
+    super.key,
+    required this.description,
+    required this.onOkPressed,
+    this.buttonText,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,34 +24,45 @@ class PermissionDialogWidget extends StatelessWidget {
         padding: const EdgeInsets.only(
           left: Dimensions.paddingSizeOverLarge,
           right: Dimensions.paddingSizeOverLarge,
-          top: 50, bottom: Dimensions.paddingSizeLarge,
+          top: 50,
+          bottom: Dimensions.paddingSizeLarge,
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomAssetImageWidget(
+              image: Images.locationVectorImage,
+              height: 80,
+              width: 80,
+            ),
+            SizedBox(height: Dimensions.paddingSizeDefault),
 
-          CustomAssetImageWidget(
-            image: Images.locationVectorImage,
-            height: 80, width: 80,
-          ),
-          SizedBox(height: Dimensions.paddingSizeDefault),
-
-          Text(
-            description, textAlign: TextAlign.center,
-            style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7)),
-          ),
-          SizedBox(height: Dimensions.paddingSizeDefault),
-
-          Align(
-            alignment: Alignment.centerRight,
-            child: InkWell(
-              onTap: onOkPressed as void Function()?,
-              child: Text(
-                'go_to_settings'.tr,
-                style: robotoBold.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeLarge),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: robotoRegular.copyWith(
+                color: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.color?.withValues(alpha: 0.7),
               ),
             ),
-          ),
+            SizedBox(height: Dimensions.paddingSizeDefault),
 
-        ]),
+            Align(
+              alignment: Alignment.centerRight,
+              child: InkWell(
+                onTap: onOkPressed as void Function()?,
+                child: Text(
+                  buttonText ?? 'go_to_settings'.tr,
+                  style: robotoBold.copyWith(
+                    color: Theme.of(context).primaryColor,
+                    fontSize: Dimensions.fontSizeLarge,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

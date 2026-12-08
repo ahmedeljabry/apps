@@ -13,7 +13,9 @@ class NotificationService implements NotificationServiceInterface {
     List<NotificationModel>? notificationList = await notificationRepositoryInterface.getList(source: source);
     if(notificationList != null) {
       notificationList.sort((a, b) {
-        return DateConverter.isoStringToLocalString(a.updatedAt!).compareTo(DateConverter.isoStringToLocalString(b.updatedAt!));
+        final DateTime aDate = DateConverter.parseServerDateTime(a.updatedAt ?? '');
+        final DateTime bDate = DateConverter.parseServerDateTime(b.updatedAt ?? '');
+        return aDate.compareTo(bDate);
       });
       Iterable iterable = notificationList.reversed;
       notificationList = iterable.toList() as List<NotificationModel>?;

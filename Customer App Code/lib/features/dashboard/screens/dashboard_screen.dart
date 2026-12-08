@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:stackfood_multivendor/features/cart/screens/cart_bundle_list_screen.dart';
-import 'package:stackfood_multivendor/features/cart/screens/cart_screen.dart';
 import 'package:stackfood_multivendor/features/checkout/widgets/congratulation_dialogue.dart';
 import 'package:stackfood_multivendor/features/dashboard/widgets/login_suggestion_bottomsheet.dart';
 import 'package:stackfood_multivendor/features/dashboard/widgets/registration_success_bottom_sheet.dart';
@@ -180,7 +179,8 @@ class DashboardScreenState extends State<DashboardScreen> {
 
         bottomNavigationBar: ResponsiveHelper.isDesktop(context) ? const SizedBox() : GetBuilder<OrderController>(builder: (orderController) {
           return (orderController.showBottomSheet && (orderController.runningOrderList != null && orderController.runningOrderList!.isNotEmpty && _isLogin)) ? const SizedBox() : SizedBox(
-            height: GetPlatform.isIOS ? 90 : 70,
+
+            height: 70,
             child: BottomAppBar(
               elevation: 5,
               notchMargin: 6,

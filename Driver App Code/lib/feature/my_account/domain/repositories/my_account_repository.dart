@@ -20,6 +20,26 @@ class MyAccountRepository implements MyAccountRepositoryInterface {
     double amount,
     String paymentGatewayName,
   ) async {
+    if (paymentGatewayName == 'offline_payment') {
+      // Cash Collect must wait for an admin decision. The request endpoint
+      // creates a pending item and intentionally leaves the wallet untouched.
+      final response = await apiClient.postData(
+        AppConstants.cashCollectRequestUri,
+        {'amount': amount, 'token': _getUserToken()},
+        handleError: false,
+      );
+      if (response.statusCode == 200) {
+        Get.back();
+        return ResponseModel(
+          true,
+          _responseMessage(response, 'Cash Collect request submitted'),
+        );
+      }
+      return ResponseModel(
+        false,
+        _responseMessage(response, response.statusText),
+      );
+    }
     ResponseModel responseModel;
     Response response = await apiClient
         .postData(AppConstants.makeCollectedCashPaymentUri, {
@@ -53,6 +73,26 @@ class MyAccountRepository implements MyAccountRepositoryInterface {
       responseModel = ResponseModel(false, response.statusText);
     }
     return responseModel;
+  }
+
+  String _responseMessage(Response response, String? fallback) {
+    final dynamic body = response.body;
+    if (body is Map) {
+      final dynamic message = body['message'];
+      if (message != null && message.toString().trim().isNotEmpty) {
+        return message.toString();
+      }
+      final dynamic errors = body['errors'];
+      if (errors is List && errors.isNotEmpty && errors.first is Map) {
+        final dynamic errorMessage = (errors.first as Map)['message'];
+        if (errorMessage != null && errorMessage.toString().trim().isNotEmpty) {
+          return errorMessage.toString();
+        }
+      }
+    }
+    return fallback?.trim().isNotEmpty == true
+        ? fallback!
+        : 'Something went wrong';
   }
 
   @override

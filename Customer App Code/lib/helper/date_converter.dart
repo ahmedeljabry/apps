@@ -26,27 +26,23 @@ class DateConverter {
   }
 
   static String dateTimeStringToDateTime(String dateTime) {
-    return DateFormat('dd MMM yyyy  ${_timeFormatter()}').format(DateFormat('yyyy-MM-dd HH:mm:ss').parse(dateTime));
+    return DateFormat('dd MMM yyyy  ${_timeFormatter()}').format(parseServerDateTime(dateTime));
   }
 
   static String dateTimeStringToDateTimeToLines(String dateTime) {
-    return DateFormat('dd MMM yyyy ${_timeFormatter()}').format(DateFormat('yyyy-MM-dd HH:mm:ss').parse(dateTime));
+    return DateFormat('dd MMM yyyy ${_timeFormatter()}').format(parseServerDateTime(dateTime));
   }
 
   static String dateTimeStringToDateOnly(String dateTime) {
-    return DateFormat('dd MMM, yyyy').format(DateFormat('yyyy-MM-dd HH:mm:ss').parse(dateTime));
+    return DateFormat('dd MMM, yyyy').format(parseServerDateTime(dateTime));
   }
 
   static String dateTimeStringToTime(String dateTime) {
-    return DateFormat('HH:mm a').format(DateFormat('yyyy-MM-dd HH:mm:ss').parse(dateTime));
+    return DateFormat('HH:mm a').format(parseServerDateTime(dateTime));
   }
 
   static String dateTimeStringToFormattedTime(String dateTime) {
-    DateTime parsed = DateTime.parse(dateTime);
-    if (parsed.isUtc) {
-      parsed = parsed.toLocal();
-    }
-    return DateFormat(_timeFormatter()).format(parsed);
+    return DateFormat(_timeFormatter()).format(parseServerDateTime(dateTime));
   }
 
   static String timeStringToTime(String dateTime) {
@@ -70,7 +66,7 @@ class DateConverter {
   }
 
   static DateTime dateTimeStringToDate(String dateTime) {
-    return DateFormat('yyyy-MM-dd HH:mm:ss').parse(dateTime);
+    return parseServerDateTime(dateTime);
   }
 
   static DateTime dateStringToDate(String dateTime) {
@@ -78,11 +74,29 @@ class DateConverter {
   }
 
   static DateTime isoStringToLocalDate(String dateTime) {
-    return DateFormat('yyyy-MM-ddTHH:mm:ss.SSS').parse(dateTime);
+    return parseServerDateTime(dateTime);
   }
 
   static String isoStringToLocalString(String dateTime) {
-    return DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.parse(dateTime).toLocal());
+    return DateFormat('yyyy-MM-dd HH:mm:ss').format(parseServerDateTime(dateTime));
+  }
+
+  /// Parses both timestamp formats returned by the API. Older records use
+  /// `yyyy-MM-dd HH:mm:ss`, while newer records may be ISO-8601 UTC strings.
+  /// Keeping this in one place prevents notification/order lists from crashing
+  /// when records from both formats are returned together.
+  static DateTime parseServerDateTime(String dateTime) {
+    final String value = dateTime.trim();
+    try {
+      final DateTime parsed = DateTime.parse(value);
+      return parsed.isUtc ? parsed.toLocal() : parsed;
+    } catch (_) {
+      try {
+        return DateFormat('yyyy-MM-dd HH:mm:ss').parse(value);
+      } catch (_) {
+        return DateTime.fromMillisecondsSinceEpoch(0);
+      }
+    }
   }
 
   static String isoStringToDateTimeString(String dateTime) {

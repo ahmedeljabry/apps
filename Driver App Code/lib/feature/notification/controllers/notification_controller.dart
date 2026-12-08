@@ -15,15 +15,27 @@ class NotificationController extends GetxController implements GetxService {
 
   Future<void> getNotificationList() async {
     _notificationList = null;
-    List<NotificationModel>? notificationList = await notificationServiceInterface.getNotificationList();
-    if (notificationList != null) {
-      _notificationList = [];
-      _notificationList!.addAll(notificationList);
+    update();
+    try {
+      final notificationList = await notificationServiceInterface
+          .getNotificationList();
+      _notificationList = List<NotificationModel>.from(
+        notificationList ?? <NotificationModel>[],
+      );
       _notificationList!.sort((a, b) {
-        return DateConverter.dateTimeStringToDate(a.updatedAt!).compareTo(DateConverter.dateTimeStringToDate(b.updatedAt!));
+        final aDate = a.updatedAt ?? a.createdAt;
+        final bDate = b.updatedAt ?? b.createdAt;
+        if (aDate == null && bDate == null) return 0;
+        if (aDate == null) return 1;
+        if (bDate == null) return -1;
+        return DateConverter.dateTimeStringToDate(
+          bDate,
+        ).compareTo(DateConverter.dateTimeStringToDate(aDate));
       });
-      Iterable iterable = _notificationList!.reversed;
-      _notificationList = iterable.toList() as List<NotificationModel>?;
+    } catch (_) {
+      // Never leave the notification screen in an endless loading state when
+      // the backend returns malformed or temporarily unavailable data.
+      _notificationList = <NotificationModel>[];
     }
     update();
   }
@@ -31,7 +43,9 @@ class NotificationController extends GetxController implements GetxService {
   Future<bool> sendDeliveredNotification(int? orderID) async {
     _hideNotificationButton = true;
     update();
-    bool success = await notificationServiceInterface.sendDeliveredNotification(orderID);
+    bool success = await notificationServiceInterface.sendDeliveredNotification(
+      orderID,
+    );
     bool isSuccess;
     success ? isSuccess = true : isSuccess = false;
     _hideNotificationButton = false;
@@ -58,5 +72,4 @@ class NotificationController extends GetxController implements GetxService {
   List<int>? getSeenNotificationIdList() {
     return notificationServiceInterface.getNotificationIdList();
   }
-
 }

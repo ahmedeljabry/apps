@@ -7,31 +7,43 @@ import 'package:stackfood_multivendor_driver/util/app_constants.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class NotificationRepository implements NotificationRepositoryInterface{
+class NotificationRepository implements NotificationRepositoryInterface {
   final ApiClient apiClient;
   final SharedPreferences sharedPreferences;
-  NotificationRepository({required this.apiClient, required this.sharedPreferences});
+  NotificationRepository({
+    required this.apiClient,
+    required this.sharedPreferences,
+  });
 
   @override
   Future<List<NotificationModel>?> getList() async {
-    List<NotificationModel>? notificationList;
-    Response response = await apiClient.getData('${AppConstants.notificationUri}${_getUserToken()}');
-    if(response.statusCode == 200){
-      notificationList = [];
-      response.body.forEach((notify) {
-        NotificationModel notification = NotificationModel.fromJson(notify);
-        notification.title = notify['data']['title'];
-        notification.description = notify['data']['description'];
-        notification.imageFullUrl = notify['image_full_url'];
-        notificationList!.add(notification);
-      });
+    final List<NotificationModel> notificationList = [];
+    Response response = await apiClient.getData(
+      '${AppConstants.notificationUri}${_getUserToken()}',
+    );
+    if (response.statusCode == 200 && response.body is List) {
+      for (final dynamic item in response.body) {
+        if (item is! Map) continue;
+        final notify = Map<String, dynamic>.from(item);
+        final notification = NotificationModel.fromJson(notify);
+        final data = notify['data'];
+        if (data is Map) {
+          notification.title ??= data['title']?.toString();
+          notification.description ??= data['description']?.toString();
+        }
+        notification.imageFullUrl = notify['image_full_url']?.toString();
+        notificationList.add(notification);
+      }
     }
     return notificationList;
   }
 
   @override
   Future<bool> sendDeliveredNotification(int? orderID) async {
-    Response response = await apiClient.postData(AppConstants.deliveredOrderNotificationUri, {"_method": "put", 'token': _getUserToken(), 'order_id': orderID});
+    Response response = await apiClient.postData(
+      AppConstants.deliveredOrderNotificationUri,
+      {"_method": "put", 'token': _getUserToken(), 'order_id': orderID},
+    );
     return (response.statusCode == 200);
   }
 
@@ -52,7 +64,7 @@ class NotificationRepository implements NotificationRepositoryInterface{
   @override
   List<int> getNotificationIdList() {
     List<String>? list = [];
-    if(sharedPreferences.containsKey(AppConstants.notificationIdList)) {
+    if (sharedPreferences.containsKey(AppConstants.notificationIdList)) {
       list = sharedPreferences.getStringList(AppConstants.notificationIdList);
     }
     List<int> notificationIdList = [];
@@ -90,5 +102,4 @@ class NotificationRepository implements NotificationRepositoryInterface{
   Future update(Map<String, dynamic> body) {
     throw UnimplementedError();
   }
-
 }

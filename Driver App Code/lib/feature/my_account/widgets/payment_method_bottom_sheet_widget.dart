@@ -37,6 +37,15 @@ class _PaymentMethodBottomSheetWidgetState
         builder: (myAccountController) {
           final paymentMethods =
               Get.find<SplashController>().availablePaymentMethods;
+          final selectedGateway =
+              paymentMethods.any(
+                (method) =>
+                    method.getWay == myAccountController.digitalPaymentName,
+              )
+              ? myAccountController.digitalPaymentName
+              : (paymentMethods.isNotEmpty
+                    ? paymentMethods.first.getWay
+                    : null);
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -95,10 +104,7 @@ class _PaymentMethodBottomSheetWidgetState
                     physics: const NeverScrollableScrollPhysics(),
                     itemBuilder: (context, index) {
                       final method = paymentMethods[index];
-                      bool isSelected =
-                          myAccountController.paymentIndex == 1 &&
-                          method.getWay ==
-                              myAccountController.digitalPaymentName;
+                      bool isSelected = method.getWay == selectedGateway;
 
                       return InkWell(
                         onTap: () {
@@ -186,11 +192,6 @@ class _PaymentMethodBottomSheetWidgetState
                       double amount = Get.find<ProfileController>()
                           .profileModel!
                           .payableBalance!;
-                      final selectedGateway =
-                          Get.find<MyAccountController>().digitalPaymentName ??
-                          (paymentMethods.isNotEmpty
-                              ? paymentMethods.first.getWay
-                              : null);
                       if (selectedGateway == null || selectedGateway.isEmpty) {
                         return;
                       }
