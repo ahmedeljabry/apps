@@ -35,6 +35,11 @@ class ProfileController extends GetxController implements GetxService {
   bool get backgroundNotification => _backgroundNotification;
 
   Timer? _timer;
+  StreamSubscription<Position>? _locationSubscription;
+  AppLifecycleListener? _locationResumeListener;
+  DateTime? _lastLocationUpload;
+  bool _sendingLocation = false;
+  int _locationSession = 0;
 
   RecordLocationBody? _recordLocation;
   RecordLocationBody? get recordLocationBody => _recordLocation;
@@ -94,6 +99,14 @@ class ProfileController extends GetxController implements GetxService {
     return isSuccess;
   }
 
+  void goOnline() {
+    profileServiceInterface.checkPermission(() {
+      if (_profileModel?.active == 0 && !_shiftLoading) {
+        unawaited(updateActiveStatus());
+      }
+    });
+  }
+
   Future<bool> updateActiveStatus({bool isUpdate = false}) async {
     _shiftLoading = true;
     if(isUpdate){
@@ -102,7 +115,9 @@ class ProfileController extends GetxController implements GetxService {
     ResponseModel responseModel = await profileServiceInterface.updateActiveStatus();
     bool isSuccess;
     if (responseModel.isSuccess) {
-      Get.back();
+      if (isUpdate) {
+        Get.back();
+      }
       _profileModel!.active = _profileModel!.active == 0 ? 1 : 0;
       // showCustomSnackBar(responseModel.message, isError: false);
       isSuccess = true;
@@ -179,30 +194,105 @@ class ProfileController extends GetxController implements GetxService {
   }
 
   void startLocationRecord() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 10), (timer) {
-      recordLocation();
-    });
+    if (_profileModel?.active != 1 ||
+        _locationSubscription != null ||
+        _timer != null) {
+      return;
+    }
+    const interval = Duration(seconds: 10);
+    if (GetPlatform.isAndroid) {
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        _locationResumeListener ??= AppLifecycleListener(onResume: () {
+          _locationResumeListener?.dispose();
+          _locationResumeListener = null;
+          startLocationRecord();
+        });
+        return;
+      }
+      _locationSubscription = Geolocator.getPositionStream(
+        locationSettings: AndroidSettings(
+          intervalDuration: interval,
+          foregroundNotificationConfig: ForegroundNotificationConfig(
+            notificationTitle: 'Dzairfood Driver',
+            notificationText: 'online_location_notification'.tr,
+            notificationIcon: const AndroidResource(
+              name: 'ic_notification_dzairfood',
+              defType: 'drawable',
+            ),
+            setOngoing: true,
+          ),
+        ),
+      ).listen(
+        (position) => unawaited(_sendLocation(position)),
+        onError: (Object error) {
+          debugPrint('Driver location stream stopped: ${error.runtimeType}');
+          stopLocationRecord();
+        },
+      );
+      return;
+    }
+    _timer = Timer.periodic(interval, (_) => unawaited(recordLocation()));
   }
 
   void stopLocationRecord() {
+    _locationSession++;
     _timer?.cancel();
+    _timer = null;
+    _locationResumeListener?.dispose();
+    _locationResumeListener = null;
+    unawaited(_locationSubscription?.cancel());
+    _locationSubscription = null;
+    _lastLocationUpload = null;
   }
 
   Future<void> recordLocation() async {
-    final Position locationResult = await Geolocator.getCurrentPosition();
-    String address = await profileServiceInterface.addressPlaceMark(locationResult);
-
-    _recordLocation = RecordLocationBody(
-      location: address, latitude: locationResult.latitude, longitude: locationResult.longitude,
-    );
-
-    bool isSuccess  = await profileServiceInterface.recordLocation(_recordLocation!);
-    if(isSuccess) {
-      debugPrint('----Added record Lat: ${_recordLocation!.latitude} Lng: ${_recordLocation!.longitude} Loc: ${_recordLocation!.location}');
-    }else {
-      debugPrint('----Failed record');
+    final session = _locationSession;
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(timeLimit: Duration(seconds: 8)),
+      );
+      if (session == _locationSession) {
+        await _sendLocation(position);
+      }
+    } catch (error) {
+      debugPrint('Unable to read driver location: ${error.runtimeType}');
     }
+  }
+
+  Future<void> _sendLocation(Position position) async {
+    final now = DateTime.now();
+    final lastUpload = _lastLocationUpload;
+    if (_sendingLocation ||
+        _profileModel?.active != 1 ||
+        (lastUpload != null && now.difference(lastUpload) < const Duration(seconds: 9))) {
+      return;
+    }
+    final session = _locationSession;
+    _sendingLocation = true;
+    _lastLocationUpload = now;
+    try {
+      final address = await profileServiceInterface.addressPlaceMark(position);
+      if (session != _locationSession || _profileModel?.active != 1) {
+        return;
+      }
+      final location = RecordLocationBody(
+        location: address,
+        latitude: position.latitude,
+        longitude: position.longitude,
+      );
+      _recordLocation = location;
+      await profileServiceInterface.recordLocation(location);
+    } catch (error) {
+      debugPrint('Unable to send driver location: ${error.runtimeType}');
+    } finally {
+      _sendingLocation = false;
+    }
+  }
+
+  @override
+  void onClose() {
+    stopLocationRecord();
+    super.onClose();
   }
 
   void initShiftSelection(ProfileModel profileModel) {

@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:stackfood_multivendor_driver/common/widgets/custom_app_bar_widget.dart';
 import 'package:stackfood_multivendor_driver/common/widgets/custom_bottom_sheet_widget.dart';
@@ -11,7 +10,6 @@ import 'package:stackfood_multivendor_driver/common/widgets/custom_snackbar_widg
 import 'package:stackfood_multivendor_driver/feature/auth/controllers/auth_controller.dart';
 import 'package:stackfood_multivendor_driver/feature/order/controllers/order_controller.dart';
 import 'package:stackfood_multivendor_driver/feature/profile/controllers/profile_controller.dart';
-import 'package:stackfood_multivendor_driver/feature/profile/widgets/permission_dialog_widget.dart';
 import 'package:stackfood_multivendor_driver/feature/profile/widgets/profile_button_widget.dart';
 import 'package:stackfood_multivendor_driver/feature/profile/widgets/profile_card_widget.dart';
 import 'package:stackfood_multivendor_driver/feature/splash/controllers/splash_controller.dart';
@@ -249,26 +247,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           ),
                                         );
                                       } else {
-                                        LocationPermission permission =
-                                            await Geolocator.checkPermission();
-                                        if (permission ==
-                                                LocationPermission.denied ||
-                                            permission ==
-                                                LocationPermission
-                                                    .deniedForever ||
-                                            (GetPlatform.isIOS
-                                                ? false
-                                                : permission ==
-                                                      LocationPermission
-                                                          .whileInUse)) {
-                                          _checkPermission(() {
-                                            profileController
-                                                .updateActiveStatus();
-                                          });
-                                        } else {
-                                          profileController
-                                              .updateActiveStatus();
-                                        }
+                                        profileController.goOnline();
                                       }
                                     }
                                   },
@@ -695,51 +674,4 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _checkPermission(Function callback) async {
-    LocationPermission permission = await Geolocator.checkPermission();
-
-    while (Get.isDialogOpen == true) {
-      Get.back();
-    }
-
-    if (permission ==
-        LocationPermission
-            .denied /* || (GetPlatform.isIOS ? false : permission == LocationPermission.whileInUse)*/ ) {
-      Get.dialog(
-        PermissionDialogWidget(
-          description: 'this_app_collects_location_data'.tr,
-          buttonText: 'continue'.tr,
-          onOkPressed: () async {
-            Get.back();
-            final perm = await Geolocator.requestPermission();
-            if (perm == LocationPermission.deniedForever)
-              await Geolocator.openAppSettings();
-            Future.delayed(Duration(seconds: 3), () {
-              if (GetPlatform.isAndroid) _checkPermission(callback);
-            });
-          },
-        ),
-      );
-    } else if (permission == LocationPermission.deniedForever ||
-        (GetPlatform.isIOS
-            ? false
-            : permission == LocationPermission.whileInUse)) {
-      Get.dialog(
-        PermissionDialogWidget(
-          description: permission == LocationPermission.whileInUse
-              ? 'this_app_collects_location_data'.tr
-              : 'you_denied_forever'.tr,
-          onOkPressed: () async {
-            Get.back();
-            await Geolocator.openAppSettings();
-            Future.delayed(Duration(seconds: 3), () {
-              if (GetPlatform.isAndroid) _checkPermission(callback);
-            });
-          },
-        ),
-      );
-    } else {
-      callback();
-    }
-  }
 }

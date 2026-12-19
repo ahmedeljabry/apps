@@ -82,70 +82,37 @@ class ProfileService implements ProfileServiceInterface {
 
   @override
   Future<void> checkPermission(Function callback) async {
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      Get.dialog(
-        PermissionDialogWidget(
-          description: 'this_app_collects_location_data'.tr,
-          buttonText: 'continue'.tr,
-          onOkPressed: () async {
-            Get.back();
-            final LocationPermission requestedPermission =
-                await Geolocator.requestPermission();
-            if (requestedPermission == LocationPermission.deniedForever) {
-              await Geolocator.openAppSettings();
-            }
-            Future.delayed(const Duration(seconds: 1), () {
-              if (GetPlatform.isAndroid) checkPermission(callback);
-            });
-          },
-        ),
-        barrierDismissible: false,
-      );
+    final permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse) {
+      callback();
+      return;
+    }
+    if (Get.isDialogOpen == true) {
       return;
     }
 
-    if (permission ==
-        LocationPermission
-            .denied /*|| (GetPlatform.isIOS ? false : permission == LocationPermission.whileInUse)*/ ) {
-      Get.dialog(
-        PermissionDialogWidget(
-          description: 'you_denied'.tr,
-          onOkPressed: () async {
-            Get.back();
-            final perm = await Geolocator.requestPermission();
-            if (perm == LocationPermission.deniedForever)
-              await Geolocator.openAppSettings();
-            Future.delayed(Duration(seconds: 3), () {
-              if (GetPlatform.isAndroid) checkPermission(callback);
-            });
-          },
-        ),
-        barrierDismissible: false,
-      );
-    } else if (permission == LocationPermission.deniedForever ||
-        (GetPlatform.isIOS
-            ? false
-            : permission == LocationPermission.whileInUse)) {
-      Get.dialog(
-        PermissionDialogWidget(
-          description: permission == LocationPermission.whileInUse
-              ? 'this_app_collects_location_data'.tr
-              : 'you_denied_forever'.tr,
-          onOkPressed: () async {
-            Get.back();
+    final needsSettings = permission == LocationPermission.deniedForever;
+    await Get.dialog(
+      PermissionDialogWidget(
+        description: needsSettings
+            ? 'you_denied_forever'.tr
+            : 'this_app_collects_location_data'.tr,
+        buttonText: needsSettings ? null : 'continue'.tr,
+        onOkPressed: () async {
+          Get.back();
+          if (needsSettings) {
             await Geolocator.openAppSettings();
-            Future.delayed(Duration(seconds: 3), () {
-              if (GetPlatform.isAndroid) checkPermission(callback);
-            });
-          },
-        ),
-        barrierDismissible: false,
-      );
-    } else if (permission == LocationPermission.always ||
-        permission == LocationPermission.whileInUse) {
-      callback();
-    }
+            return;
+          }
+          final granted = await Geolocator.requestPermission();
+          if (granted == LocationPermission.always ||
+              granted == LocationPermission.whileInUse) {
+            callback();
+          }
+        },
+      ),
+    );
   }
 
   @override
