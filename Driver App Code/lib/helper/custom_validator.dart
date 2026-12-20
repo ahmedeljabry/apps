@@ -7,7 +7,7 @@ class CustomValidator {
     return PhoneValid(
       isValid: isValid,
       countryCode: PhoneNumberHelper.countryDialCode.substring(1),
-      phone: isValid ? phone : '',
+      phone: isValid ? PhoneNumberHelper.toInternational(phone) : '',
     );
   }
 }

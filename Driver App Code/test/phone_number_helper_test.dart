@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stackfood_multivendor_driver/helper/phone_number_helper.dart';
+import 'package:stackfood_multivendor_driver/helper/custom_validator.dart';
 
 void main() {
   test('normalizes Algerian mobile numbers to the local backend format', () {
@@ -23,7 +24,13 @@ void main() {
     expect(PhoneNumberHelper.isValidLocalMobile('061234567'), isFalse);
   });
 
-  test('converts a valid local number for Firebase only', () {
+  test('converts a valid local number to international format', () {
     expect(PhoneNumberHelper.toInternational('0612345678'), '+213612345678');
+  });
+
+  test('validated login phone uses the backend international format', () async {
+    final result = await CustomValidator.isPhoneValid('+2130670003008');
+    expect(result.isValid, isTrue);
+    expect(result.phone, '+213670003008');
   });
 }

@@ -16,10 +16,22 @@ class AuthRepository implements AuthRepositoryInterface {
 
   @override
   Future<Response> login(String phone, String password) async {
-    return await apiClient.postData(AppConstants.loginUri, {
-      "phone": PhoneNumberHelper.normalizeLocal(phone),
+    final internationalPhone = PhoneNumberHelper.toInternational(phone);
+    Response response = await apiClient.postData(AppConstants.loginUri, {
+      "phone": internationalPhone,
       "password": password,
     }, handleError: false);
+    // Older driver records may still use the local form in the database.
+    if (response.statusCode == 403 &&
+        response.body is Map &&
+        (response.body['errors'] as List?)?.any((error) =>
+                error is Map && error['code'] == 'phone') == true) {
+      response = await apiClient.postData(AppConstants.loginUri, {
+        "phone": PhoneNumberHelper.normalizeLocal(phone),
+        "password": password,
+      }, handleError: false);
+    }
+    return response;
   }
 
   @override
