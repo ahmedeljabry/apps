@@ -16,18 +16,24 @@ class AuthRepository implements AuthRepositoryInterface {
 
   @override
   Future<Response> login(String phone, String password) async {
-    final internationalPhone = PhoneNumberHelper.toInternational(phone);
+    final localPhone = PhoneNumberHelper.normalizeLocal(phone);
     Response response = await apiClient.postData(AppConstants.loginUri, {
-      "phone": internationalPhone,
+      "phone": localPhone,
       "password": password,
     }, handleError: false);
-    // Older driver records may still use the local form in the database.
-    if (response.statusCode == 403 &&
-        response.body is Map &&
-        (response.body['errors'] as List?)?.any((error) =>
-                error is Map && error['code'] == 'phone') == true) {
+    // Existing driver records may use either local or international numbers.
+    // The backend returns 401/auth-001 when the phone format misses a record.
+    final errors = response.body is Map ? response.body['errors'] : null;
+    final phoneMismatch =
+        errors is List &&
+        errors.any((error) => error is Map && error['code'] == 'phone');
+    final credentialMismatch =
+        errors is List &&
+        errors.any((error) => error is Map && error['code'] == 'auth-001');
+    if ((response.statusCode == 403 && phoneMismatch) ||
+        (response.statusCode == 401 && credentialMismatch)) {
       response = await apiClient.postData(AppConstants.loginUri, {
-        "phone": PhoneNumberHelper.normalizeLocal(phone),
+        "phone": PhoneNumberHelper.toInternational(phone),
         "password": password,
       }, handleError: false);
     }
