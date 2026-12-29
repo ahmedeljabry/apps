@@ -23,7 +23,6 @@ class LocalizationController extends GetxController implements GetxService {
   List<LanguageModel> get languages => _languages;
 
   void setLanguage(Locale locale, {bool fromBottomSheet = false}) {
-    Get.updateLocale(locale);
     _locale = locale;
     _isLtr = languageServiceInterface.setLTR(_locale);
     languageServiceInterface.updateHeader(_locale);

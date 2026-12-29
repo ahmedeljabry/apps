@@ -4,7 +4,6 @@ import 'package:stackfood_multivendor_driver/feature/splash/controllers/splash_c
 import 'package:stackfood_multivendor_driver/helper/route_helper.dart';
 import 'package:stackfood_multivendor_driver/util/styles.dart';
 import 'package:flutter/material.dart';
-import 'package:stackfood_multivendor_driver/util/app_constants.dart';
 import 'package:stackfood_multivendor_driver/util/dimensions.dart';
 import 'package:stackfood_multivendor_driver/util/images.dart';
 import 'package:stackfood_multivendor_driver/common/widgets/custom_button_widget.dart';
@@ -70,13 +69,11 @@ class ChooseLanguageScreen extends StatelessWidget {
             child: CustomButtonWidget(
               buttonText: 'next'.tr,
               onPressed: () {
-                if(localizationController.languages.isNotEmpty && localizationController.selectedLanguageIndex != -1) {
-                  localizationController.setLanguage(Locale(
-                    AppConstants.languages[localizationController.selectedLanguageIndex].languageCode!,
-                    AppConstants.languages[localizationController.selectedLanguageIndex].countryCode,
-                  ));
+                if (localizationController.selectedLanguageIndex >= 0 &&
+                    localizationController.selectedLanguageIndex < localizationController.languages.length) {
+                  // LanguageCardWidget has already applied and saved this locale.
                   Get.find<SplashController>().setLanguageIntro(false);
-                  Get.offNamed(RouteHelper.getSignInRoute());
+                  Get.offAllNamed(RouteHelper.getSignInRoute());
                 }else {
                   showCustomSnackBar('select_a_language'.tr);
                 }
